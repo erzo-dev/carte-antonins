@@ -1,0 +1,692 @@
+<!-- ===== DÉBUT DU BLOC « CARTE DES LIEUX ANTONINS » : tout copier jusqu'à FIN DU BLOC ===== -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+#carte-antonins{--azur:#1f47a3;--azur-f:#173a8a;--or:#f2c230;--encre:#1a2233;--ardoise:#5c6679;--brume:#eef2f8;--pale:#c9d5f0;
+  --serif:"Palatino Linotype",Palatino,"Book Antiqua","URW Palladio L",P052,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  position:relative;display:block;height:var(--ca-h,100vh);min-height:520px;container:ca/inline-size;
+  overflow:hidden;font:15px/1.5 var(--sans);color:var(--encre);background:#fff;color-scheme:light;-webkit-text-size-adjust:100%;text-align:left}
+@supports (height:100dvh){#carte-antonins{height:var(--ca-h,100dvh)}}
+#carte-antonins *,#carte-antonins *::before,#carte-antonins *::after{box-sizing:border-box}
+#carte-antonins svg{display:block}
+#carte-antonins img{margin:0;padding:0;border:0;box-shadow:none}
+#carte-antonins p,#carte-antonins h2,#carte-antonins h3{margin:0;color:inherit;font-size:inherit;font-weight:inherit;line-height:inherit;text-transform:none;letter-spacing:normal}
+#carte-antonins [hidden]{display:none!important}
+#carte-antonins .ca-shell{display:grid;grid-template-columns:minmax(290px,350px) minmax(0,1fr);height:100%;overflow:hidden}
+#carte-antonins .ca-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#carte-antonins .ca-nw{white-space:nowrap}
+@media (prefers-reduced-motion:reduce){#carte-antonins *{transition:none!important;animation:none!important}}
+
+#carte-antonins .ca-panel{position:relative;z-index:2;display:flex;flex-direction:column;min-height:0;background:var(--azur);color:#fff;box-shadow:2px 0 14px rgba(10,25,60,.2)}
+#carte-antonins .ca-head{display:flex;gap:12px;align-items:center;padding:18px 18px 12px}
+#carte-antonins .ca-ecu{flex:none;width:38px;height:44px}
+#carte-antonins .ca-title{margin:0;font:600 25px/1.1 var(--serif);color:#fff;letter-spacing:0;text-transform:none}
+#carte-antonins .ca-sub{margin:4px 0 0;font-size:13.5px;line-height:1.35;color:var(--pale)}
+#carte-antonins .ca-tools{padding:2px 18px 12px}
+#carte-antonins .ca-search{position:relative;display:block;margin:0}
+#carte-antonins .ca-search svg{position:absolute;left:12px;top:50%;width:18px;height:18px;margin-top:-9px;fill:none;stroke:var(--ardoise);stroke-width:2;pointer-events:none}
+#carte-antonins .ca-search input{display:block;width:100%;height:44px;margin:0;padding:0 12px 0 39px;border:0;border-radius:8px;background:#fff;color:var(--encre);font:16px var(--sans);outline:none;box-shadow:none;-webkit-appearance:none;appearance:none}
+#carte-antonins .ca-search input::placeholder{color:#7a8496}
+#carte-antonins .ca-search input:focus-visible{box-shadow:0 0 0 3px var(--or)}
+#carte-antonins .ca-zone{position:relative;display:block;margin:10px 0 0}
+#carte-antonins .ca-zone select{display:block;width:100%;height:44px;margin:0;padding:0 38px 0 13px;border:1px solid rgba(255,255,255,.45);border-radius:8px;background:rgba(255,255,255,.08);color:#fff;font:500 16px var(--sans);-webkit-appearance:none;appearance:none;cursor:pointer}
+#carte-antonins .ca-zone select:hover{background:rgba(255,255,255,.15)}
+#carte-antonins .ca-zone select:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#carte-antonins .ca-zone.is-on select{border-color:var(--or);background:var(--or);color:var(--encre)}
+#carte-antonins .ca-zone option,#carte-antonins .ca-zone optgroup{color:var(--encre);background:#fff}
+#carte-antonins .ca-zone svg{position:absolute;right:14px;top:50%;width:12px;height:12px;margin-top:-6px;fill:none;stroke:#fff;stroke-width:2.2;pointer-events:none}
+#carte-antonins .ca-zone.is-on svg{stroke:var(--encre)}
+
+#carte-antonins .ca-body{position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;border-top:1px solid rgba(255,255,255,.16)}
+#carte-antonins.ca-sb .ca-body{scrollbar-width:auto;scrollbar-color:auto}
+#carte-antonins.ca-sb .ca-body::-webkit-scrollbar{width:var(--ca-sb);background:#fcfcfc}
+#carte-antonins.ca-sb .ca-body::-webkit-scrollbar-thumb{border:2px solid #fcfcfc;border-radius:4px;background:#8b8b8b}
+#carte-antonins.ca-sb .ca-body::-webkit-scrollbar-thumb:hover{background:#6f6f6f}
+#carte-antonins.ca-sb .ca-body::-webkit-scrollbar-button:single-button:vertical{display:block;height:var(--ca-sb);background:#fcfcfc no-repeat center/7px 4px}
+#carte-antonins.ca-sb .ca-body::-webkit-scrollbar-button:single-button:vertical:decrement{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 4'%3E%3Cpath d='M3.5 0 7 4H0z' fill='%238b8b8b'/%3E%3C/svg%3E")}
+#carte-antonins.ca-sb .ca-body::-webkit-scrollbar-button:single-button:vertical:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 4'%3E%3Cpath d='M0 0h7L3.5 4z' fill='%238b8b8b'/%3E%3C/svg%3E")}
+#carte-antonins .ca-list{list-style:none;margin:0;padding:4px 8px 18px}
+#carte-antonins .ca-list li{margin:0;padding:0;list-style:none}
+#carte-antonins .ca-group{padding:14px 10px 4px;font:600 12.5px/1.3 var(--sans);color:#b9c7ea}
+#carte-antonins .ca-item{display:flex;gap:12px;align-items:center;width:100%;margin:0;padding:8px 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+#carte-antonins .ca-item:hover,#carte-antonins .ca-item.is-hot{background:rgba(255,255,255,.11)}
+#carte-antonins .ca-item:focus-visible{outline:2px solid var(--or);outline-offset:1px}
+#carte-antonins .ca-thumb{flex:none;display:block;width:52px;height:52px;max-width:none;border-radius:6px;object-fit:cover;background:#2c55b4}
+#carte-antonins .ca-ph{display:grid;place-items:center}
+#carte-antonins .ca-ph svg{width:44%;height:44%;fill:var(--or)}
+#carte-antonins .ca-item-name{display:block;font:600 16.5px/1.25 var(--serif)}
+#carte-antonins .ca-item-meta{display:block;margin-top:2px;font-size:13px;line-height:1.3;color:var(--pale)}
+#carte-antonins .ca-msg{padding:18px 12px;color:#e8eefc;font-size:14.5px}
+#carte-antonins .ca-msg p{margin:0 0 10px}
+#carte-antonins .ca-link{margin:0;padding:0;border:0;background:none;color:var(--or);font:600 14.5px var(--sans);text-decoration:underline;cursor:pointer}
+#carte-antonins .ca-warn{font-size:13px;color:#ffe9a8}
+
+#carte-antonins .ca-detail{min-height:100%;background:#fff;color:var(--encre)}
+#carte-antonins .ca-back{position:sticky;top:0;z-index:1;display:block;width:100%;margin:0;padding:11px 18px;border:0;background:var(--azur-f);color:#fff;font:600 14px var(--sans);text-align:left;cursor:pointer}
+#carte-antonins .ca-back:hover{background:#12306f}
+#carte-antonins .ca-back:focus-visible{outline:2px solid var(--or);outline-offset:-3px}
+#carte-antonins .ca-photo{display:block;width:100%;max-width:none;height:215px;object-fit:cover;background:var(--brume)}
+#carte-antonins .ca-photo.ca-ph{display:grid;place-items:center;height:120px}
+#carte-antonins .ca-photo.ca-ph svg{width:46px;height:46px;fill:#c3cde3}
+#carte-antonins .ca-credit{margin:6px 18px 0;font-size:12px;color:var(--ardoise)}
+#carte-antonins .ca-credit a{color:inherit}
+#carte-antonins .ca-d-body{padding:14px 18px 24px}
+#carte-antonins .ca-d-type{margin:0;font-size:13px;font-weight:600;color:var(--azur)}
+#carte-antonins .ca-d-title{margin:2px 0 4px;font:600 25px/1.15 var(--serif);color:var(--encre);outline:none}
+#carte-antonins .ca-d-addr{margin:0 0 14px;font-size:13.5px;color:var(--ardoise)}
+#carte-antonins .ca-d-text p{margin:0 0 10px;font-size:15.5px;line-height:1.62}
+#carte-antonins .ca-note{margin:6px 0 0;font-size:12.5px;color:var(--ardoise)}
+#carte-antonins .ca-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#carte-antonins .ca-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 15px;border-radius:8px;font:600 14.5px/1.2 var(--sans);text-decoration:none;cursor:pointer}
+#carte-antonins .ca-btn-p{border:1px solid var(--azur);background:var(--azur);color:#fff}
+#carte-antonins .ca-btn-p:hover{background:var(--azur-f)}
+#carte-antonins .ca-btn-s{border:1px solid #b6c3e2;background:#fff;color:var(--azur)}
+#carte-antonins .ca-btn-s:hover{background:var(--brume)}
+#carte-antonins .ca-btn:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+
+#carte-antonins .ca-map{position:relative;z-index:1;min-height:0;height:100%;background:#dde4ec;font:inherit}
+#carte-antonins .ca-mk{width:28px;height:28px;margin:-14px 0 0 -14px}
+#carte-antonins .ca-map[data-zl="s"] .ca-mk{width:20px;height:20px;margin:-10px 0 0 -10px}
+#carte-antonins .ca-map[data-zl="l"] .ca-mk{width:34px;height:34px;margin:-17px 0 0 -17px}
+#carte-antonins .ca-pin{display:grid;place-items:center;width:100%;height:100%;border:2px solid #fff;border-radius:50%;background:var(--azur);box-shadow:0 2px 6px rgba(10,25,60,.45);transition:transform .15s ease}
+#carte-antonins .ca-pin svg{width:60%;height:60%;fill:var(--or)}
+#carte-antonins .ca-mk:hover .ca-pin,#carte-antonins .ca-mk.is-hot .ca-pin{transform:scale(1.22)}
+#carte-antonins .ca-mk.is-active .ca-pin{background:var(--or);transform:scale(1.3);box-shadow:0 0 0 4px rgba(31,71,163,.35),0 3px 8px rgba(10,25,60,.5)}
+#carte-antonins .ca-mk.is-active .ca-pin svg{fill:var(--azur)}
+#carte-antonins .ca-mk:focus{outline:none}
+#carte-antonins .ca-mk:focus-visible .ca-pin{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--or)}
+#carte-antonins .ca-lbl{position:absolute;left:calc(100% + 7px);top:50%;display:none;padding:2px 7px;border-radius:4px;background:rgba(255,255,255,.95);color:var(--encre);font:600 12.5px/1.3 var(--sans);white-space:nowrap;box-shadow:0 1px 4px rgba(10,25,60,.28);transform:translateY(-50%);pointer-events:none}
+#carte-antonins .ca-map[data-zl="l"] .ca-lbl,#carte-antonins .ca-mk.is-active .ca-lbl{display:block}
+#carte-antonins .leaflet-tooltip.ca-tip{width:264px;padding:0;border:0;border-radius:10px;background:#fff;color:var(--encre);white-space:normal;box-shadow:0 10px 28px rgba(10,25,60,.3);font:13.5px/1.45 var(--sans)}
+#carte-antonins .ca-tip-img{display:block;width:100%;max-width:none;height:142px;border-radius:10px 10px 0 0;object-fit:cover;background:var(--brume)}
+#carte-antonins .ca-tip-img.ca-ph{display:grid;place-items:center}
+#carte-antonins .ca-tip-img.ca-ph svg{width:40px;height:40px;fill:#c3cde3}
+#carte-antonins .ca-tip-b{padding:10px 13px 12px}
+#carte-antonins .ca-tip-n{display:block;font:600 17px/1.2 var(--serif)}
+#carte-antonins .ca-tip-m{display:block;margin-top:2px;font-size:12.5px;color:var(--ardoise)}
+#carte-antonins .ca-tip-e{margin:7px 0 0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+#carte-antonins .ca-tip-h{display:block;margin-top:8px;font-size:12.5px;font-weight:600;color:var(--azur)}
+#carte-antonins .ca-tip:hover .ca-tip-h{text-decoration:underline}
+#carte-antonins .ca-tip.leaflet-tooltip-top:before,#carte-antonins .ca-tip.leaflet-tooltip-bottom:before{left:calc(50% + var(--ca-fleche,0px))}
+#carte-antonins .ca-tip.leaflet-tooltip-left:before,#carte-antonins .ca-tip.leaflet-tooltip-right:before{top:calc(50% + var(--ca-fleche,0px))}
+#carte-antonins .ca-reset{display:block;height:34px;margin:0;padding:0 11px;border:0;border-radius:4px;background:#fff;color:var(--encre);font:600 13px/34px var(--sans);cursor:pointer}
+#carte-antonins .ca-reset:hover{background:#f4f4f4}
+#carte-antonins .ca-hint{position:absolute;inset:0;z-index:900;display:grid;place-items:center;background:rgba(10,20,45,.32);opacity:0;transition:opacity .2s;pointer-events:none}
+#carte-antonins .ca-hint span{padding:10px 16px;border-radius:8px;background:rgba(10,20,45,.82);color:#fff;font-size:15px}
+#carte-antonins .ca-hint.show{opacity:1}
+#carte-antonins .ca-map-msg{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:24px;color:var(--ardoise);text-align:center}
+
+@container ca (max-width:760px){
+  #carte-antonins .ca-shell{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,52%) minmax(0,48%)}
+  #carte-antonins .ca-map{grid-row:1}
+  #carte-antonins .ca-panel{grid-row:2;box-shadow:0 -2px 14px rgba(10,25,60,.2)}
+  #carte-antonins .ca-head{padding:10px 14px 6px}
+  #carte-antonins .ca-ecu{width:28px;height:33px}
+  #carte-antonins .ca-title{font-size:20px}
+  #carte-antonins .ca-sub{margin-top:2px;font-size:12.5px}
+  #carte-antonins .ca-tools{padding:2px 14px 8px}
+  #carte-antonins .ca-zone{margin-top:8px}
+  #carte-antonins .ca-photo{height:150px}
+}
+@supports not (container-type:inline-size){@media (max-width:760px){
+  #carte-antonins .ca-shell{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,52%) minmax(0,48%)}
+  #carte-antonins .ca-map{grid-row:1}
+  #carte-antonins .ca-panel{grid-row:2;box-shadow:0 -2px 14px rgba(10,25,60,.2)}
+  #carte-antonins .ca-head{padding:10px 14px 6px}
+  #carte-antonins .ca-ecu{width:28px;height:33px}
+  #carte-antonins .ca-title{font-size:20px}
+  #carte-antonins .ca-sub{margin-top:2px;font-size:12.5px}
+  #carte-antonins .ca-tools{padding:2px 14px 8px}
+  #carte-antonins .ca-zone{margin-top:8px}
+  #carte-antonins .ca-photo{height:150px}
+}}
+</style>
+
+<div id="carte-antonins" class="ca" style="--ca-h:85vh">
+  <div class="ca-shell">
+  <aside class="ca-panel" aria-label="Lieux antonins">
+    <header class="ca-head">
+      <svg class="ca-ecu" viewBox="0 0 40 46" aria-hidden="true"><path d="M3 3h34v18c0 11.5-7.6 19.4-17 22C10.6 40.4 3 32.5 3 21z" fill="#1f47a3" stroke="#f2c230" stroke-width="2.4"/><path d="M10.5 12.5h19v4.6h-7.2V35h-4.6V17.1h-7.2z" fill="#f2c230"/></svg>
+      <div>
+        <h2 class="ca-title">Les lieux antonins</h2>
+        <p class="ca-sub" id="ca-count" aria-live="polite">Chargement des lieux…</p>
+      </div>
+    </header>
+    <div class="ca-tools">
+      <label class="ca-search">
+        <span class="ca-vh">Rechercher un lieu</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+        <input type="search" id="ca-q" placeholder="Rechercher un lieu, une commune…" autocomplete="off" spellcheck="false">
+      </label>
+      <label class="ca-zone">
+        <span class="ca-vh">Filtrer par région ou par pays</span>
+        <select id="ca-zone"><option value="all">Toutes les régions et pays</option></select>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg>
+      </label>
+    </div>
+    <div class="ca-body">
+      <ul class="ca-list" id="ca-list"></ul>
+      <article class="ca-detail" id="ca-detail" hidden></article>
+    </div>
+  </aside>
+  <div class="ca-map" id="ca-map" role="region" aria-label="Carte des lieux"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(function () {
+  'use strict';
+  var root = document.getElementById('carte-antonins');
+  if (!root || root.getAttribute('data-ready')) return;
+  root.setAttribute('data-ready', '1');
+
+  /* Réglages. Deux modes de fonctionnement :
+     - mode site (bloc collé dans une page du site) : la carte lit l'adresse du tableau CSV sur la page PAGE_CSV, puis le tableau ;
+     - mode local (page de test) : la page de test donne directement l'adresse du tableau dans window.CARTE_ANTONINS.csv. */
+  var REGLAGES = window.CARTE_ANTONINS || {};
+  var PAGE_CSV = REGLAGES.pageCsv || '/fichier-csv/';
+  var CSV_DIRECT = typeof REGLAGES.csv === 'string' ? REGLAGES.csv.trim() : '';
+  var MODE = CSV_DIRECT ? 'local' : 'site';
+  var EN_TEST = MODE === 'local' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  var TUILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  var ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">les contributeurs d’OpenStreetMap</a>';
+  var VUE_FRANCE = [[41.3, -5.3], [51.2, 9.7]];
+  var ECART_BULLE = 20;
+  var SITE = 'les-amis-des-antonins.com';
+  var TAU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5h15v3.4h-5.8V20h-3.4V8.4H4.5z"/></svg>';
+  var COLONNES = { nom: 'nom', etiquette: 'nom sur la carte', lieu: 'lieu', statut: 'statut', lat: 'latitude', lon: 'longitude',
+    precision: 'precision position', description: 'description', photo: 'photo url', lien: 'lien association',
+    credit: 'credit photo', creditLien: 'lien credit', lienExterne: 'lien externe', texteLienExterne: 'texte lien externe' };
+  var REGIONS = ['Auvergne-Rhône-Alpes', 'Bourgogne-Franche-Comté', 'Bretagne', 'Centre-Val de Loire', 'Corse', 'Grand Est', 'Hauts-de-France',
+    'Île-de-France', 'Normandie', 'Nouvelle-Aquitaine', 'Occitanie', 'Pays de la Loire', 'Provence-Alpes-Côte d’Azur'];
+  var DEPARTEMENTS = '01:Ain:0,02:Aisne:6,03:Allier:0,04:Alpes-de-Haute-Provence:12,05:Hautes-Alpes:12,06:Alpes-Maritimes:12,07:Ardèche:0,' +
+    '08:Ardennes:5,09:Ariège:10,10:Aube:5,11:Aude:10,12:Aveyron:10,13:Bouches-du-Rhône:12,14:Calvados:8,15:Cantal:0,16:Charente:9,' +
+    '17:Charente-Maritime:9,18:Cher:3,19:Corrèze:9,2A:Corse-du-Sud:4,2B:Haute-Corse:4,21:Côte-d’Or:1,22:Côtes-d’Armor:2,23:Creuse:9,' +
+    '24:Dordogne:9,25:Doubs:1,26:Drôme:0,27:Eure:8,28:Eure-et-Loir:3,29:Finistère:2,30:Gard:10,31:Haute-Garonne:10,32:Gers:10,' +
+    '33:Gironde:9,34:Hérault:10,35:Ille-et-Vilaine:2,36:Indre:3,37:Indre-et-Loire:3,38:Isère:0,39:Jura:1,40:Landes:9,41:Loir-et-Cher:3,' +
+    '42:Loire:0,43:Haute-Loire:0,44:Loire-Atlantique:11,45:Loiret:3,46:Lot:10,47:Lot-et-Garonne:9,48:Lozère:10,49:Maine-et-Loire:11,' +
+    '50:Manche:8,51:Marne:5,52:Haute-Marne:5,53:Mayenne:11,54:Meurthe-et-Moselle:5,55:Meuse:5,56:Morbihan:2,57:Moselle:5,58:Nièvre:1,' +
+    '59:Nord:6,60:Oise:6,61:Orne:8,62:Pas-de-Calais:6,63:Puy-de-Dôme:0,64:Pyrénées-Atlantiques:9,65:Hautes-Pyrénées:10,' +
+    '66:Pyrénées-Orientales:10,67:Bas-Rhin:5,68:Haut-Rhin:5,69:Rhône:0,70:Haute-Saône:1,71:Saône-et-Loire:1,72:Sarthe:11,73:Savoie:0,' +
+    '74:Haute-Savoie:0,75:Paris:7,76:Seine-Maritime:8,77:Seine-et-Marne:7,78:Yvelines:7,79:Deux-Sèvres:9,80:Somme:6,81:Tarn:10,' +
+    '82:Tarn-et-Garonne:10,83:Var:12,84:Vaucluse:12,85:Vendée:11,86:Vienne:9,87:Haute-Vienne:9,88:Vosges:5,89:Yonne:1,' +
+    '90:Territoire de Belfort:1,91:Essonne:7,92:Hauts-de-Seine:7,93:Seine-Saint-Denis:7,94:Val-de-Marne:7,95:Val-d’Oise:7';
+  var PAYS = ['Allemagne', 'Angleterre', 'Autriche', 'Belgique', 'Chypre', 'Croatie', 'Danemark', 'Écosse', 'Espagne', 'Grèce', 'Hongrie',
+    'Irlande', 'Italie', 'Luxembourg', 'Malte', 'Pays-Bas', 'Pologne', 'Portugal', 'République tchèque', 'Royaume-Uni', 'Slovaquie',
+    'Slovénie', 'Suisse', 'Tchéquie'];
+
+  var q = function (s) { return root.querySelector(s); };
+  var els = { count: q('#ca-count'), q: q('#ca-q'), zone: q('#ca-zone'), tools: q('.ca-tools'), list: q('#ca-list'), detail: q('#ca-detail'), body: q('.ca-body'), map: q('#ca-map') };
+  var mq = function (s) { return window.matchMedia && window.matchMedia(s).matches; };
+  var survol = mq('(hover: hover) and (pointer: fine)');
+  var sobre = mq('(prefers-reduced-motion: reduce)');
+  var lieux = [], parId = {}, reperes = {}, zones = [], rangZone = {}, visibles = [], ignores = [];
+  var zone = 'all', courant = null, carte = null, calque = null;
+  var bulle = null, bulleId = null, minuterie = null;
+
+  function h(tag, props) {
+    var el = document.createElement(tag), k, v, i, c;
+    for (k in props || {}) {
+      v = props[k];
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v);
+    }
+    for (i = 2; i < arguments.length; i++) {
+      c = arguments[i];
+      if (c == null || c === false) continue;
+      if (Array.isArray(c)) c.forEach(function (x) { if (x) el.append(x); }); else el.append(c);
+    }
+    return el;
+  }
+  /* Texte découpé pour h() : un mot à trait d'union (Sainte-Croix, Pont-d'Arratz…) n'est jamais coupé en fin de ligne. */
+  function insecable(t) {
+    return String(t || '').split(/(\S+-\S+)/).map(function (s, i) {
+      return i % 2 && s.length <= 24 ? h('span', { class: 'ca-nw', text: s }) : s;
+    }).filter(Boolean);
+  }
+  /* Barre de défilement du panneau : 4 px plus étroite que celle du système, là où elle prend de la place (Windows…).
+     Rien ne change là où elle se superpose au contenu (Mac, téléphones), ni dans Firefox. */
+  function barreFine() {
+    var sonde = h('div', { style: 'position:absolute;top:-999px;left:-999px;width:100px;height:100px;overflow:scroll;visibility:hidden' });
+    document.body.append(sonde);
+    var l = sonde.offsetWidth - sonde.clientWidth;
+    sonde.remove();
+    if (l >= 12) { root.style.setProperty('--ca-sb', (l - 4) + 'px'); root.classList.add('ca-sb'); }
+  }
+  function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’'`\-]/g, ' ').toLowerCase(); }
+  function mots(s) { return ' ' + norm(s).replace(/[^a-z0-9]+/g, ' ').trim() + ' '; }
+  function tau(cls) { var s = h('span', { class: cls + ' ca-ph', 'aria-hidden': 'true' }); s.innerHTML = TAU; return s; }
+  function photo(p, cls) {
+    if (!p.photo) return tau(cls);
+    var img = h('img', { class: cls, src: p.photo, alt: 'Photo : ' + p.nom, loading: 'lazy', decoding: 'async' });
+    img.addEventListener('error', function () { img.replaceWith(tau(cls)); }, { once: true });
+    return img;
+  }
+  function adresseSure(url) {
+    url = String(url || '').trim();
+    if (!url) return '';
+    try { var u = new URL(url, location.href); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch (e) { return ''; }
+  }
+  function estDuSite(url) {
+    var hote; try { hote = new URL(url, location.href).hostname; } catch (e) { return false; }
+    return hote === SITE || hote.slice(-SITE.length - 1) === '.' + SITE || /^les-amis-des-antonins\d*\.cms\.webnode\.fr$/.test(hote);
+  }
+  function debounce(fn, ms) { var t; return function () { clearTimeout(t); t = setTimeout(fn, ms); }; }
+
+  function echecLecture(message, conseil) { var e = new Error(message); e.conseil = conseil || ''; return e; }
+  async function lireOctets(url) {
+    var u = new URL(url, location.href), r;
+    u.searchParams.set('_maj', Date.now());
+    try { r = await fetch(u.href, { cache: 'no-store' }); } catch (e) { throw echecLecture('lecture impossible de ' + url); }
+    if (!r.ok) throw echecLecture('erreur HTTP ' + r.status + ' sur ' + url);
+    return r.arrayBuffer();
+  }
+  function decoder(octets) {
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(octets); } catch (e) { return new TextDecoder('windows-1252').decode(octets); }
+  }
+  async function adresseDuTableau() {
+    var page = new URL(PAGE_CSV, location.href).href, octets;
+    try { octets = await lireOctets(page); } catch (e) { e.conseil = ' Vérifiez que la page ' + PAGE_CSV + ' du site est publiée et accessible.'; throw e; }
+    var doc = new DOMParser().parseFromString(decoder(octets), 'text/html');
+    var zoneTexte = doc.querySelector('main') || doc.body || doc.documentElement;
+    var liens = zoneTexte.querySelectorAll('a[href]'), i, href;
+    for (i = 0; i < liens.length; i++) {
+      try { href = new URL(liens[i].getAttribute('href'), page).href; } catch (e) { continue; }
+      if (/\.csv(?:[?#]|$)/i.test(href)) return href;
+    }
+    var m = (zoneTexte.textContent || '').match(/https?:\/\/[^\s"'<>]+?\.csv(?:\?[^\s"'<>]*)?/i);
+    if (m) return m[0].replace(/[),.;]+$/, '');
+    throw echecLecture('aucune adresse de tableau (.csv) trouvée sur la page ' + PAGE_CSV, ' Vérifiez que cette page contient bien l’adresse du fichier CSV.');
+  }
+  function separateur(texte) {
+    var ligne = texte.split(/\r?\n/, 1)[0], n = { ',': 0, ';': 0, '\t': 0 }, dans = false, i, c;
+    for (i = 0; i < ligne.length; i++) { c = ligne[i]; if (c === '"') dans = !dans; else if (!dans && c in n) n[c]++; }
+    return n[';'] > n[','] && n[';'] >= n['\t'] ? ';' : (n['\t'] > n[','] ? '\t' : ',');
+  }
+  function lireCSV(texte) {
+    var sep = separateur(texte), lignes = [], ligne = [], champ = '', dans = false, i, c;
+    for (i = 0; i < texte.length; i++) {
+      c = texte[i];
+      if (dans) {
+        if (c !== '"') champ += c;
+        else if (texte[i + 1] === '"') { champ += '"'; i++; }
+        else dans = false;
+      } else if (c === '"' && !champ.trim()) { dans = true; champ = ''; }
+      else if (c === sep) { ligne.push(champ); champ = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && texte[i + 1] === '\n') i++;
+        ligne.push(champ); lignes.push(ligne); ligne = []; champ = '';
+      } else champ += c;
+    }
+    if (champ || ligne.length) { ligne.push(champ); lignes.push(ligne); }
+    return lignes;
+  }
+  function nombre(s) {
+    s = String(s || '').replace(/\s+/g, '');
+    if (/^-?\d+,\d+$/.test(s)) s = s.replace(',', '.');
+    return /^-?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN;
+  }
+  function identifiant(nom, vus) {
+    var base = norm(nom).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'lieu', id = base, n = 2;
+    while (vus[id]) id = base + '-' + n++;
+    vus[id] = true;
+    return id;
+  }
+  var DEP = null;
+  function departements() {
+    if (DEP) return DEP;
+    DEP = { code: {}, noms: [] };
+    DEPARTEMENTS.split(',').forEach(function (x) {
+      var p = x.split(':'), d = { code: p[0], nom: p[1], region: REGIONS[+p[2]] };
+      DEP.code[p[0]] = d; DEP.noms.push([mots(p[1]), d]);
+    });
+    DEP.noms.sort(function (a, b) { return b[0].length - a[0].length; });
+    return DEP;
+  }
+  function situer(lieu) {
+    var t = mots(lieu), i, d = null, m, morceaux;
+    for (i = 0; i < PAYS.length; i++) if (t.indexOf(mots(PAYS[i])) !== -1) return { pays: PAYS[i], zone: PAYS[i] };
+    m = /\((\d{2}|2[AB])\)/i.exec(lieu);
+    if (m) d = departements().code[m[1].toUpperCase()] || null;
+    morceaux = (String(lieu).match(/\(([^)]*)\)/g) || []).concat([lieu]);
+    for (i = 0; !d && i < morceaux.length; i++) {
+      var texte = mots(morceaux[i]);
+      d = (departements().noms.filter(function (x) { return texte.indexOf(x[0]) !== -1; })[0] || [])[1] || null;
+    }
+    return { pays: 'France', zone: d ? d.region : 'Autres lieux' };
+  }
+  function extraitDe(texte) {
+    texte = String(texte || '').replace(/\s+/g, ' ').trim();
+    var re = /[.!?…](?=\s|$)/g, m;
+    while ((m = re.exec(texte))) if (m.index >= 60) { if (m.index < 240) return texte.slice(0, m.index + 1); break; }
+    if (texte.length <= 240) return texte;
+    return texte.slice(0, texte.lastIndexOf(' ', 200)) + '…';
+  }
+
+  async function charger() {
+    var adresse = MODE === 'local' ? CSV_DIRECT : await adresseDuTableau();
+    var octets;
+    try { octets = await lireOctets(adresse); } catch (e) {
+      e.conseil = MODE === 'site' ? ' Vérifiez l’adresse du tableau notée sur la page ' + PAGE_CSV + '.'
+        : ' Son adresse change peut-être à chaque nouveau dépôt du fichier : reprenez celle notée sur la page /fichier-csv/ du site.';
+      throw e;
+    }
+    var lignes = lireCSV(decoder(octets));
+    var entete = (lignes.shift() || []).map(function (x) { return norm(x).replace(/[_\s]+/g, ' ').trim(); });
+    var col = {}, k;
+    for (k in COLONNES) col[k] = entete.indexOf(COLONNES[k]);
+    var manque = ['nom', 'lat', 'lon'].filter(function (x) { return col[x] < 0; }).map(function (x) { return COLONNES[x]; });
+    if (manque.length) throw new Error('colonne absente du tableau : ' + manque.join(', '));
+    var vus = {}, res = [];
+    lignes.forEach(function (l, i) {
+      var v = function (x) { return col[x] < 0 ? '' : String(l[col[x]] || '').trim(); };
+      if (!l.some(function (x) { return String(x).trim(); })) return;
+      var nom = v('nom'), lat = nombre(v('lat')), lon = nombre(v('lon')), n = i + 2;
+      if (!nom) { ignores.push({ n: n, nom: '(sans nom)', raison: 'nom manquant' }); return; }
+      if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) { ignores.push({ n: n, nom: nom, raison: 'latitude ou longitude illisible' }); return; }
+      var s = situer(v('lieu')), credit = v('credit');
+      var textes = v('description').split(/\s*\n\s*/).filter(Boolean);
+      res.push({
+        id: identifiant(nom, vus), nom: nom, etiquette: v('etiquette') || nom, adresse: v('lieu'), statut: v('statut'),
+        lat: lat, lon: lon, precision: v('precision'), textes: textes, extrait: extraitDe(textes[0]), photo: adresseSure(v('photo')),
+        credit: credit, creditLien: credit ? adresseSure(v('creditLien')) : '',
+        lien: adresseSure(v('lien')), lienExterne: adresseSure(v('lienExterne')), texteLienExterne: v('texteLienExterne'),
+        pays: s.pays, zone: s.zone, cle: norm([nom, v('etiquette'), v('lieu'), s.zone].join(' '))
+      });
+    });
+    if (!res.length) throw new Error('aucun lieu lisible dans le tableau');
+    return { lieux: res, adresse: adresse };
+  }
+  function calculerZones() {
+    var n = {}, fr = {};
+    lieux.forEach(function (p) { n[p.zone] = (n[p.zone] || 0) + 1; if (p.pays === 'France') fr[p.zone] = true; });
+    var tri = function (a, b) { return a.localeCompare(b, 'fr'); };
+    var ids = Object.keys(n);
+    zones = ids.filter(function (z) { return fr[z]; }).sort(tri).concat(ids.filter(function (z) { return !fr[z]; }).sort(tri))
+      .map(function (z, i) { rangZone[z] = i; return { id: z, n: n[z], fr: !!fr[z] }; });
+  }
+
+  function initCarte() {
+    if (!window.L) {
+      els.map.append(h('p', { class: 'ca-map-msg', text: 'La carte n’a pas pu être chargée (bibliothèque Leaflet indisponible). La liste des lieux reste consultable.' }));
+      return;
+    }
+    var dansCadre; try { dansCadre = window.self !== window.top; } catch (e) { dansCadre = true; }
+    var ctrlRequis = dansCadre || document.documentElement.scrollHeight > window.innerHeight + 20;
+    carte = L.map(els.map, { zoomControl: false, minZoom: 4, maxZoom: 18, zoomSnap: 0.5, scrollWheelZoom: !ctrlRequis });
+    carte.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener" title="Bibliothèque de cartes interactives">Leaflet</a>');
+    L.control.zoom({ position: 'topright', zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer' }).addTo(carte);
+    var Retour = L.Control.extend({
+      options: { position: 'topright' },
+      onAdd: function () {
+        var box = L.DomUtil.create('div', 'leaflet-bar');
+        box.append(h('button', { type: 'button', class: 'ca-reset', title: 'Revenir à la vue d’ensemble', text: 'Vue d’ensemble', onclick: vueEnsemble }));
+        L.DomEvent.disableClickPropagation(box);
+        return box;
+      }
+    });
+    new Retour().addTo(carte);
+    L.tileLayer(TUILES, { maxZoom: 19, attribution: ATTRIBUTION }).addTo(carte);
+    calque = L.layerGroup().addTo(carte);
+    if (survol) {
+      bulle = L.tooltip({ direction: 'top', offset: [0, -ECART_BULLE], className: 'ca-tip', opacity: 1, interactive: true });
+      carte.on('zoomend moveend resize', function () { if (bulleId && carte.hasLayer(bulle)) placerBulle(); });
+    }
+    carte.fitBounds(VUE_FRANCE);
+    var niveau = function () { var z = carte.getZoom(); els.map.setAttribute('data-zl', z <= 6 ? 's' : (z < 9 ? 'm' : 'l')); };
+    carte.on('zoomend', niveau); niveau();
+    if ('ResizeObserver' in window) new ResizeObserver(function () { carte.invalidateSize(); }).observe(els.map);
+    if (ctrlRequis) molette();
+  }
+  function molette() {
+    var mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    var aide = h('div', { class: 'ca-hint', 'aria-hidden': 'true' }, h('span', { text: 'Maintenez ' + (mac ? '⌘' : 'Ctrl') + ' et tournez la molette pour zoomer' }));
+    els.map.append(aide);
+    var t, dernier = 0;
+    els.map.addEventListener('wheel', function (e) {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        var now = Date.now(); if (now - dernier < 220) return; dernier = now;
+        carte.setZoomAround(carte.mouseEventToContainerPoint(e), carte.getZoom() + (e.deltaY < 0 ? 1 : -1));
+      } else {
+        aide.classList.add('show'); clearTimeout(t);
+        t = setTimeout(function () { aide.classList.remove('show'); }, 1300);
+      }
+    }, { passive: false });
+  }
+  function vueEnsemble() { if (carte) carte.fitBounds(VUE_FRANCE, { animate: !sobre }); }
+  function voler(ll, z) { if (sobre) carte.setView(ll, z); else carte.flyTo(ll, z, { duration: 0.8 }); }
+  function fiche(p) {
+    return h('div', null, photo(p, 'ca-tip-img'),
+      h('div', { class: 'ca-tip-b' },
+        h('strong', { class: 'ca-tip-n' }, insecable(p.nom)),
+        p.adresse ? h('span', { class: 'ca-tip-m' }, insecable(p.adresse)) : null,
+        p.extrait ? h('p', { class: 'ca-tip-e', text: p.extrait }) : null,
+        h('span', { class: 'ca-tip-h', text: 'Cliquez pour lire la fiche' })));
+  }
+  function creerReperes() {
+    if (!carte) return;
+    lieux.forEach(function (p) {
+      var m = L.marker([p.lat, p.lon], {
+        icon: L.divIcon({ className: 'ca-mk', html: '<span class="ca-pin">' + TAU + '</span><span class="ca-lbl"></span>', iconSize: null }),
+        riseOnHover: true, keyboard: true
+      });
+      m.on('add', function () {
+        var el = m.getElement();
+        el.querySelector('.ca-lbl').textContent = p.etiquette;
+        el.setAttribute('aria-label', p.nom);
+        el.classList.toggle('is-active', courant === p.id);
+      });
+      if (survol) { m.on('mouseover', function () { ouvrirBulle(p); }); m.on('mouseout', function () { fermerBulle(); }); }
+      m.on('click', function () { choisir(p.id, { voler: false }); });
+      reperes[p.id] = m;
+    });
+  }
+  function ouvrirBulle(p) {
+    if (!bulle || !p) return;
+    clearTimeout(minuterie);
+    if (bulleId === p.id && carte.hasLayer(bulle)) return;
+    bulleId = p.id;
+    bulle.setLatLng([p.lat, p.lon]).setContent(fiche(p)).openOn(carte);
+    placerBulle();
+    var el = bulle.getElement();
+    if (el && !el.getAttribute('data-branche')) {
+      el.setAttribute('data-branche', '1');
+      L.DomEvent.disableClickPropagation(el);
+      L.DomEvent.disableScrollPropagation(el);
+      el.addEventListener('mouseenter', function () { clearTimeout(minuterie); });
+      el.addEventListener('mouseleave', function () { fermerBulle(); });
+      el.addEventListener('click', function () { var id = bulleId; fermerBulle(0); if (id) choisir(id, { voler: false }); });
+    }
+  }
+  /* La bulle s'ouvre au-dessus du repère ; si la place manque, en dessous, sinon à droite ou à gauche.
+     Près d'un bord de la carte, elle glisse pour rester entière ; sa flèche reste pointée sur le repère. */
+  function placerBulle() {
+    var el = bulle.getElement(); if (!el) return;
+    var t = carte.getSize(), pt = carte.latLngToContainerPoint(bulle.getLatLng());
+    var l = el.offsetWidth, ha = el.offsetHeight, e = ECART_BULLE + 6, m = 8;   /* 6 px : marge ajoutée par Leaflet */
+    var place = { top: pt.y - e - m, bottom: t.y - pt.y - e - m, right: t.x - pt.x - e - m, left: pt.x - e - m };
+    var sens = ha <= place.top ? 'top' : ha <= place.bottom ? 'bottom' : l <= place.right ? 'right' : l <= place.left ? 'left'
+      : (place.top >= place.bottom ? 'top' : 'bottom');
+    var vertical = sens === 'top' || sens === 'bottom';
+    var d = vertical ? glisser(pt.x, l, t.x, m) : glisser(pt.y, ha, t.y, m);
+    bulle.options.direction = sens;
+    bulle.options.offset = vertical ? L.point(d, sens === 'top' ? -ECART_BULLE : ECART_BULLE) : L.point(sens === 'left' ? -ECART_BULLE : ECART_BULLE, d);
+    el.style.setProperty('--ca-fleche', -d + 'px');
+    bulle.update();
+  }
+  /* Décalage qui garde une bulle de taille n, centrée en c, entre m et total - m, sans que la flèche quitte la bulle. */
+  function glisser(c, n, total, m) {
+    var debut = c - n / 2, d = Math.min(Math.max(debut, m), total - m - n) - debut, lim = n / 2 - 18;
+    return Math.round(Math.max(-lim, Math.min(lim, d)));
+  }
+  function fermerBulle(delai) {
+    if (!bulle) return;
+    clearTimeout(minuterie);
+    var fin = function () { bulle.close(); bulleId = null; };
+    if (delai === 0) fin(); else minuterie = setTimeout(fin, delai || 300);
+  }
+  function surligner(id, oui) {
+    var m = reperes[id];
+    if (!m || !calque || !calque.hasLayer(m)) return;
+    var el = m.getElement(); if (el) el.classList.toggle('is-hot', oui);
+    m.setZIndexOffset(oui ? 900 : (courant === id ? 1000 : 0));
+    if (survol) { if (oui && carte.getBounds().contains(m.getLatLng())) ouvrirBulle(parId[id]); else if (!oui) fermerBulle(); }
+  }
+  function activer(id, oui) {
+    var m = reperes[id]; if (!m) return;
+    var el = m.getElement(); if (el) el.classList.toggle('is-active', oui);
+    m.setZIndexOffset(oui ? 1000 : 0);
+  }
+
+  function trier(a, b) { return (zone === 'all' ? rangZone[a.zone] - rangZone[b.zone] : 0) || a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' }); }
+  function filtrer() {
+    var cles = norm(els.q.value).split(/\s+/).filter(Boolean);
+    visibles = lieux.filter(function (p) {
+      return (zone === 'all' || p.zone === zone) && cles.every(function (w) { return p.cle.indexOf(w) !== -1; });
+    }).sort(trier);
+    if (calque) lieux.forEach(function (p) {
+      var m = reperes[p.id], vu = visibles.indexOf(p) !== -1;
+      if (vu && !calque.hasLayer(m)) calque.addLayer(m);
+      else if (!vu && calque.hasLayer(m)) calque.removeLayer(m);
+    });
+    if (bulleId && !visibles.some(function (p) { return p.id === bulleId; })) fermerBulle(0);
+    afficherListe(); compter();
+  }
+  function compter() {
+    var n = visibles.length, t = lieux.length;
+    var horsFrance = lieux.some(function (p) { return p.pays !== 'France'; });
+    els.count.textContent = n === t ? t + ' lieux en France' + (horsFrance ? ' et dans les pays voisins' : '')
+      : (n === 0 ? 'Aucun lieu sur ' + t : n + (n > 1 ? ' lieux' : ' lieu') + ' sur ' + t);
+  }
+  function remplirZones() {
+    var fr = h('optgroup', { label: 'France' }), eu = h('optgroup', { label: 'Pays voisins' });
+    els.zone.textContent = '';
+    els.zone.append(h('option', { value: 'all', text: 'Toutes les régions et pays (' + lieux.length + ')' }));
+    zones.forEach(function (z) { (z.fr ? fr : eu).append(h('option', { value: z.id, text: z.id + ' (' + z.n + ')' })); });
+    if (fr.children.length) els.zone.append(fr);
+    if (eu.children.length) els.zone.append(eu);
+    els.zone.value = zone;
+  }
+  function majZone() { els.zone.value = zone; els.zone.parentNode.classList.toggle('is-on', zone !== 'all'); }
+  function choisirZone(z) {
+    zone = z || 'all';
+    majZone(); filtrer();
+    if (courant) fermer(false);
+    if (!carte) return;
+    var pts = visibles.map(function (p) { return [p.lat, p.lon]; });
+    if (zone === 'all' || !pts.length) vueEnsemble();
+    else if (pts.length === 1) voler(pts[0], 10);
+    else carte.fitBounds(pts, { padding: [40, 40], maxZoom: 10, animate: !sobre });
+  }
+  function afficherListe() {
+    var ul = els.list, derniere = null;
+    ul.textContent = '';
+    if (!visibles.length) {
+      ul.append(h('li', { class: 'ca-msg' }, h('p', { text: 'Aucun lieu ne correspond à votre recherche.' }),
+        h('button', { type: 'button', class: 'ca-link', text: 'Afficher tous les lieux', onclick: toutAfficher })));
+      return;
+    }
+    visibles.forEach(function (p) {
+      if (zone === 'all' && p.zone !== derniere) { derniere = p.zone; ul.append(h('li', { class: 'ca-group' }, insecable(p.zone))); }
+      ul.append(h('li', null, h('button', {
+        type: 'button', class: 'ca-item', 'data-id': p.id, 'aria-current': courant === p.id ? 'true' : null,
+        onclick: function () { choisir(p.id, { voler: true }); },
+        onmouseenter: function () { surligner(p.id, true); }, onmouseleave: function () { surligner(p.id, false); },
+        onfocus: function () { surligner(p.id, true); }, onblur: function () { surligner(p.id, false); }
+      }, photo(p, 'ca-thumb'), h('span', null, h('span', { class: 'ca-item-name' }, insecable(p.nom)), p.adresse ? h('span', { class: 'ca-item-meta' }, insecable(p.adresse)) : null))));
+    });
+    if (EN_TEST && ignores.length && zone === 'all' && !els.q.value) {
+      ul.append(h('li', { class: 'ca-msg ca-warn', text: ignores.length + (ignores.length > 1 ? ' lignes du tableau ignorées' : ' ligne du tableau ignorée') + ' — ' +
+        ignores.map(function (x) { return 'ligne ' + x.n + ' (' + x.nom + ') : ' + x.raison; }).join(' ; ') }));
+    }
+  }
+  function toutAfficher() { els.q.value = ''; choisirZone('all'); els.q.focus(); }
+
+  function afficherFiche(p) {
+    var d = els.detail, site = p.lien && estDuSite(p.lien);
+    var statut = p.statut && norm(p.statut).trim() !== 'existant' ? p.statut.charAt(0).toUpperCase() + p.statut.slice(1) : null;
+    d.textContent = '';
+    [
+      h('button', { type: 'button', class: 'ca-back', onclick: function () { fermer(true); } }, '← Tous les lieux'),
+      photo(p, 'ca-photo'),
+      p.credit ? h('p', { class: 'ca-credit' }, 'Photo : ', p.creditLien ? h('a', { href: p.creditLien, target: '_blank', rel: 'noopener', text: p.credit }) : p.credit) : null,
+      h('div', { class: 'ca-d-body' },
+        statut ? h('p', { class: 'ca-d-type', text: statut }) : null,
+        h('h3', { class: 'ca-d-title', tabindex: '-1' }, insecable(p.nom)),
+        p.adresse ? h('p', { class: 'ca-d-addr' }, insecable(p.adresse)) : null,
+        h('div', { class: 'ca-d-text' }, (p.textes.length ? p.textes : [p.extrait]).filter(Boolean).map(function (t) { return h('p', { text: t }); })),
+        p.precision ? h('p', { class: 'ca-note', text: 'Position : ' + p.precision }) : null,
+        h('div', { class: 'ca-actions' },
+          p.lien ? h('a', { class: 'ca-btn ca-btn-p', href: p.lien, target: site ? '_top' : '_blank', rel: site ? null : 'noopener', text: site ? 'Lire la page sur le site' : 'En savoir plus' }) : null,
+          p.lienExterne ? h('a', { class: 'ca-btn ca-btn-s', href: p.lienExterne, target: '_blank', rel: 'noopener', title: 'S’ouvre dans un nouvel onglet',
+            text: p.texteLienExterne || 'Voir sur ' + new URL(p.lienExterne).hostname.replace(/^www\./, '') }) : null,
+          h('a', { class: 'ca-btn ca-btn-s', href: 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon, target: '_blank', rel: 'noopener', text: 'Itinéraire' })))
+    ].forEach(function (x) { if (x) d.append(x); });
+  }
+  function choisir(id, opt) {
+    var p = parId[id]; if (!p) return;
+    opt = opt || {};
+    if (courant && courant !== id) activer(courant, false);
+    courant = id;
+    if (carte && !calque.hasLayer(reperes[id])) { els.q.value = ''; zone = 'all'; majZone(); filtrer(); }
+    activer(id, true);
+    afficherFiche(p);
+    els.list.hidden = true; els.tools.hidden = true; els.detail.hidden = false; els.body.scrollTop = 0;
+    var titre = els.detail.querySelector('.ca-d-title'); if (titre) titre.focus({ preventScroll: true });
+    if (carte) {
+      var m = reperes[id];
+      if (opt.voler) voler([p.lat, p.lon], Math.max(carte.getZoom(), 9));
+      else if (!carte.getBounds().pad(-0.15).contains(m.getLatLng())) carte.panTo(m.getLatLng(), { animate: !sobre });
+      fermerBulle(0);
+    }
+    marquer(id);
+  }
+  function fermer(focus) {
+    var prec = courant;
+    if (courant) activer(courant, false);
+    courant = null;
+    els.detail.hidden = true; els.list.hidden = false; els.tools.hidden = false;
+    afficherListe(); marquer('');
+    if (focus && prec) { var b = els.list.querySelector('[data-id="' + prec + '"]'); if (b) b.focus(); }
+  }
+  function marquer(id) { try { history.replaceState(null, '', id ? '#' + id : location.pathname + location.search); } catch (e) { } }
+  function erreur(e) {
+    console.error('[carte-antonins] mode ' + MODE + ' :', e);
+    els.count.textContent = 'Liste des lieux indisponible';
+    els.list.textContent = '';
+    var detail = e && e.message ? e.message : String(e), conseil = e && e.conseil ? e.conseil : '';
+    els.list.append(h('li', { class: 'ca-msg', text: location.protocol === 'file:'
+      ? 'Page ouverte directement depuis le disque : le navigateur bloque alors la lecture du tableau. Ouvrez-la via un serveur local (voir le LISEZMOI).'
+      : (MODE === 'local' ? 'Mode local : impossible' : 'Impossible') + ' de charger le tableau des lieux (' + detail + ').' + conseil }));
+  }
+
+  async function demarrer() {
+    barreFine();
+    initCarte();
+    var r;
+    try { r = await charger(); } catch (e) { erreur(e); return; }
+    lieux = r.lieux;
+    console.info('[carte-antonins] mode ' + MODE + ' : ' + lieux.length + ' lieux lus dans ' + r.adresse);
+    ignores.forEach(function (x) { console.warn('[carte-antonins] ligne ' + x.n + ' du tableau ignorée (' + x.nom + ') : ' + x.raison); });
+    lieux.forEach(function (p) { parId[p.id] = p; });
+    calculerZones(); creerReperes(); remplirZones(); filtrer();
+    els.zone.addEventListener('change', function () { choisirZone(els.zone.value); });
+    els.q.addEventListener('input', debounce(filtrer, 120));
+    els.q.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && visibles.length === 1) choisir(visibles[0].id, { voler: true });
+      if (e.key === 'Escape' && els.q.value) { els.q.value = ''; filtrer(); }
+    });
+    root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && courant && e.target !== els.q) fermer(true); });
+    window.addEventListener('hashchange', function () { var id = decodeURIComponent(location.hash.slice(1)); if (parId[id] && id !== courant) choisir(id, { voler: true }); });
+    var depart = decodeURIComponent(location.hash.slice(1));
+    if (parId[depart]) choisir(depart, { voler: true });
+  }
+  demarrer();
+})();
+</script>
+<!-- ===== FIN DU BLOC « CARTE DES LIEUX ANTONINS » ===== -->

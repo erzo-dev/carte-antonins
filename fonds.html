@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les lieux antonins : choisir le fond de carte</title>
+<style>
+body{margin:0 auto;max-width:1200px;padding:16px 24px 40px;font:15px/1.5 system-ui,sans-serif;color:#1a2233}
+.test-erreur{margin:0 0 14px;padding:10px 14px;border-radius:8px;background:#fdecea;color:#7a1f16}
+.fonds{margin:0 0 14px}
+.fonds h1{margin:0;font:600 19px/1.3 system-ui,sans-serif}
+.fonds-intro{margin:2px 0 10px;font-size:13.5px;color:#5c6679}
+.fonds-choix{display:flex;flex-wrap:wrap;gap:8px}
+.fonds-choix button{display:flex;flex-direction:column;justify-content:flex-start;flex:1 1 170px;margin:0;padding:8px 13px;border:1px solid #b6c3e2;border-radius:8px;background:#fff;color:#1a2233;font:inherit;text-align:left;cursor:pointer}
+.fonds-choix button:hover{border-color:#1f47a3}
+.fonds-choix button strong{display:block;font-size:14.5px}
+.fonds-choix button span{display:block;font-size:12.5px;line-height:1.35;color:#5c6679}
+.fonds-choix button[aria-pressed="true"]{border-color:#1f47a3;background:#1f47a3;color:#fff}
+.fonds-choix button[aria-pressed="true"] span{color:#c9d5f0}
+.fonds-choix button[aria-busy="true"]{opacity:.6;cursor:progress}
+.fonds-choix button:focus-visible{outline:3px solid #f2c230;outline-offset:2px}
+.fonds-intro a{color:#1f47a3;font-weight:600}
+.fonds-note{min-height:1.5em;margin:10px 0 0;font-size:13.5px;color:#3d4657}
+</style>
+</head>
+<body>
+<p class="test-erreur" id="test-erreur" hidden></p>
+<section class="fonds" aria-labelledby="fonds-titre">
+  <h1 id="fonds-titre">Choisir le fond de carte</h1>
+  <p class="fonds-intro">Cliquez sur un fond pour l’essayer : seule l’apparence change, les lieux restent les mêmes. <a href="./">Revenir à la carte</a></p>
+  <div class="fonds-choix" id="fonds-choix" role="group" aria-labelledby="fonds-titre"></div>
+  <p class="fonds-note" id="fonds-note" aria-live="polite"></p>
+</section>
+<div id="hote"></div>
+<script>
+/* Démonstration en ligne (GitHub Pages) : le bloc bloc-webnode.html est chargé tel quel.
+   Hors du site de Christian, il ne peut pas lire la page /fichier-csv/ : l'adresse du tableau est donc indiquée ici.
+   Si le tableau change d'adresse sur le site, recopier la nouvelle adresse dans la ligne window.CARTE_ANTONINS. */
+window.CARTE_ANTONINS = { csv: 'https://79610f0754.clvaw-cdnwnd.com/29a64dbfa1b070e276a4f4bc4b6d589d/200005973-642ca642cc/sites_antonins_tableau_a_maintenir-Nov-23-2.csv?ph=79610f0754' };
+(async function () {
+  'use strict';
+  var MAPLIBRE_JS = { src: 'https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js', sri: 'sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL' };
+  var MAPLIBRE_CSS = { href: 'https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css', sri: 'sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK' };
+  var MODULE_LEAFLET = { src: 'https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js', sri: 'sha384-tXYNKOHx4T02jMP7YYCtBxPIv1B5gaA5mcVPBzqMp6d7VzWzxJgI2aWF/nJLrQdS' };
+  var OSM = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">les contributeurs d’OpenStreetMap</a>';
+
+  var hote = document.getElementById('hote');
+  var erreur = document.getElementById('test-erreur');
+  var choix = document.getElementById('fonds-choix');
+  var note = document.getElementById('fonds-note');
+  var carte = null, osmActuel = null, actif = null, couches = {}, demande = 0, maplibrePret = null;
+
+  function signaler(message) { erreur.textContent = message; erreur.hidden = false; }
+  function executer(ancien) {
+    return new Promise(function (fini) {
+      var s = document.createElement('script');
+      Array.prototype.forEach.call(ancien.attributes, function (a) { s.setAttribute(a.name, a.value); });
+      if (ancien.src) { s.onload = fini; s.onerror = fini; } else s.textContent = ancien.textContent;
+      hote.append(s);
+      if (!ancien.src) fini();
+    });
+  }
+  function script(src, sri) {
+    return new Promise(function (ok, ko) {
+      var s = document.createElement('script');
+      s.src = src; s.integrity = sri; s.crossOrigin = 'anonymous';
+      s.onload = ok; s.onerror = function () { ko(new Error('chargement impossible de ' + src)); };
+      document.head.append(s);
+    });
+  }
+  function chargerMaplibre() {
+    if (!maplibrePret) {
+      var css = document.createElement('link');
+      css.rel = 'stylesheet'; css.href = MAPLIBRE_CSS.href; css.integrity = MAPLIBRE_CSS.sri; css.crossOrigin = 'anonymous';
+      document.head.append(css);
+      maplibrePret = script(MAPLIBRE_JS.src, MAPLIBRE_JS.sri).then(function () { return script(MODULE_LEAFLET.src, MODULE_LEAFLET.sri); });
+      maplibrePret.catch(function () { maplibrePret = null; });
+    }
+    return maplibrePret;
+  }
+  var OFM = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>';
+  var ANCIEN = { papier: '#f0e3c2', eau: '#b3c9c6', riviere: '#86a9a8', vert: '#d9cc9a', glace: '#f6eedb', bati: '#e5d1a4', route: '#cdb385',
+    frontiere: '#86664a', region: '#b09574', texte: '#4a3826', texteEau: '#3d6669', pays: '#7a5a3a', halo: 'rgba(240,227,194,0.9)' };
+  var GRAVURE = { papier: '#f6f0de', encre: '#3b3026', encrePale: '#85735e', riviere: '#6b8890', mer: '#ece6d0', ville: '#e7dcc1', lisere: '#d79a8f',
+    halo: 'rgba(246,240,222,0.92)' };
+  var stylesLus = {};
+
+  /* Style OpenFreeMap, relu à chaque usage car il est ensuite modifié. Ses noms sont en anglais : on affiche le nom français, à défaut le nom local. */
+  async function styleOpenFreeMap(nom) {
+    if (!stylesLus[nom]) {
+      var r = await fetch('https://tiles.openfreemap.org/styles/' + nom);
+      if (!r.ok) throw new Error('style indisponible (erreur ' + r.status + ')');
+      stylesLus[nom] = await r.text();
+    }
+    var style = JSON.parse(stylesLus[nom]);
+    var francais = ['coalesce', ['get', 'name:fr'], ['get', 'name:latin'], ['get', 'name']];
+    style.layers.forEach(function (c) {
+      var t = c.layout && c.layout['text-field'];
+      if (t && /name_en|name:latin|name_int/.test(JSON.stringify(t))) c.layout['text-field'] = francais;
+    });
+    return style;
+  }
+  /* Teintes de carte ancienne : papier jauni, eaux vert-de-gris ; autoroutes, voies ferrées, bâtiments et petites routes effacés. */
+  function enAncien(style) {
+    var A = ANCIEN;
+    style.layers = style.layers.filter(function (c) {
+      var sl = c['source-layer'] || '';
+      if (/^(building|aeroway|poi|housenumber|mountain_peak|transportation_name|aerodrome_label)$/.test(sl)) return false;
+      return !(sl === 'transportation' && /path|minor|rail|ferry|service|track|tunnel|bridge|aeroway|pier|motorway/.test(c.id));
+    });
+    style.layers.forEach(function (c) {
+      var sl = c['source-layer'] || '', p = c.paint = c.paint || {}, l = c.layout = c.layout || {};
+      if (c.type === 'background') p['background-color'] = A.papier;
+      else if (c.type === 'raster') { p['raster-saturation'] = -0.8; p['raster-opacity'] = 0.3; }
+      else if (sl === 'water' && c.type === 'fill') { p['fill-color'] = A.eau; p['fill-opacity'] = 1; }
+      else if (sl === 'waterway' && c.type === 'line') p['line-color'] = A.riviere;
+      else if (c.type === 'fill' && /^(landcover|park)$/.test(sl)) { p['fill-color'] = /ice|glacier/.test(c.id) ? A.glace : A.vert; p['fill-opacity'] = 0.45; }
+      else if (c.type === 'fill' && sl === 'landuse') { p['fill-color'] = A.bati; p['fill-opacity'] = 0.55; }
+      else if (sl === 'transportation' && c.type === 'line') { p['line-color'] = A.route; p['line-opacity'] = 0.4; }
+      else if (sl === 'boundary' && c.type === 'line') {
+        var limite = /state|region|_[34]$/.test(c.id);
+        p['line-color'] = limite ? A.region : A.frontiere; p['line-dasharray'] = limite ? [2, 2] : [4, 2];
+        if (limite) p['line-opacity'] = 0.7;
+      } else if (c.type === 'symbol') {
+        var pays = /country/.test(c.id), region = /state/.test(c.id), eau = sl === 'water_name' || sl === 'waterway';
+        p['text-color'] = eau ? A.texteEau : pays ? A.pays : region ? A.region : A.texte;
+        p['text-halo-color'] = A.halo; p['text-halo-width'] = 1.4; p['text-halo-blur'] = 0.4;
+        if (eau) l['text-font'] = ['Noto Sans Italic'];
+        if (pays || region) { l['text-transform'] = 'uppercase'; l['text-letter-spacing'] = pays ? 0.2 : 0.12; l['text-font'] = ['Noto Sans Regular']; }
+      }
+    });
+    return style;
+  }
+  function copie(base, extra) {
+    var o = {};
+    ['source', 'source-layer', 'filter', 'minzoom', 'maxzoom'].forEach(function (k) { if (base[k] !== undefined) o[k] = base[k]; });
+    for (var k in extra) o[k] = extra[k];
+    return o;
+  }
+  function avecClasse(c, classe) { var f = ['==', ['get', 'class'], classe]; return c.filter ? ['all', c.filter, f] : f; }
+  /* Façon gravure : encre sépia sur papier crème, relief estompé, côtes soulignées de traits parallèles (seulement en vue
+     éloignée, sinon ils s'emmêlent dans les estuaires), frontières bordées d'un liseré colorié comme sur les cartes anciennes. */
+  function enGravure(style) {
+    var G = GRAVURE, couches = [];
+    style.layers.forEach(function (c) {
+      var sl = c['source-layer'] || '', p = c.paint = c.paint || {}, l = c.layout = c.layout || {};
+      if (/^(building|aeroway|poi|housenumber|mountain_peak|transportation_name|aerodrome_label|landcover|park)$/.test(sl)) return;
+      if (sl === 'transportation' && (c.type !== 'line' || /path|minor|rail|ferry|service|track|tunnel|bridge|aeroway|pier|motorway|casing/.test(c.id))) return;
+      if (c.type === 'background') {
+        p['background-color'] = G.papier;
+        couches.push(c);
+        if (style.sources.ne2_shaded) couches.push({ id: 'relief-grave', type: 'raster', source: 'ne2_shaded', maxzoom: 10,
+          paint: { 'raster-saturation': -1, 'raster-contrast': 0.15, 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 4, 0.3, 7, 0.24, 10, 0.1] } });
+        return;
+      }
+      if (sl === 'water' && c.type === 'fill') {
+        p['fill-color'] = G.mer; p['fill-opacity'] = 1; delete p['fill-outline-color'];
+        couches.push(c);
+        [[2.5, 0.55], [5, 0.38], [7.5, 0.22]].forEach(function (t, i) {
+          couches.push(copie(c, { id: 'gravure-trait-' + i, type: 'line', filter: avecClasse(c, 'ocean'), maxzoom: 9, paint: { 'line-color': G.encre,
+            'line-width': 0.6, 'line-offset': t[0], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 5, t[1], 7.5, t[1] * 0.45, 9, 0] } }));
+        });
+        couches.push(copie(c, { id: 'gravure-cotes', type: 'line', filter: avecClasse(c, 'ocean'),
+          paint: { 'line-color': G.encre, 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.5, 10, 1.2] } }));
+        couches.push(copie(c, { id: 'gravure-rives', type: 'line', filter: avecClasse(c, 'lake'), paint: { 'line-color': G.encrePale, 'line-width': 0.5, 'line-opacity': 0.8 } }));
+        return;
+      }
+      if (sl === 'landuse' && c.type === 'fill') { p['fill-color'] = G.ville; p['fill-opacity'] = 0.6; }
+      else if (sl === 'waterway' && c.type === 'line') p['line-color'] = G.riviere;
+      else if (sl === 'transportation') { p['line-color'] = G.encrePale; p['line-opacity'] = 0.28; }
+      else if (sl === 'boundary' && c.type === 'line') {
+        var limite = /state|region|_[34]$/.test(c.id);
+        if (!limite) couches.push(copie(c, { id: c.id + '-lisere', type: 'line', layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': G.lisere, 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 3, 8, 8], 'line-opacity': 0.35, 'line-blur': 2 } }));
+        p['line-color'] = limite ? G.encrePale : G.encre; p['line-dasharray'] = limite ? [1, 2] : [3, 1.5]; p['line-opacity'] = limite ? 0.7 : 0.9;
+      } else if (c.type === 'symbol') {
+        var pays = /country/.test(c.id), region = /state/.test(c.id), eau = sl === 'water_name' || sl === 'waterway';
+        p['text-color'] = eau || region ? G.encrePale : G.encre;
+        p['text-halo-color'] = G.halo; p['text-halo-width'] = 1.5; p['text-halo-blur'] = 0.3;
+        if (eau) l['text-font'] = ['Noto Sans Italic'];
+        if (pays || region) { l['text-transform'] = 'uppercase'; l['text-letter-spacing'] = pays ? 0.25 : 0.15; l['text-font'] = ['Noto Sans Regular']; }
+      }
+      couches.push(c);
+    });
+    style.layers = couches;
+    return style;
+  }
+  function vectoriel(fabriquer, mention) {
+    return async function () {
+      await chargerMaplibre();
+      return L.maplibreGL({ style: await fabriquer(), attributionControl: { customAttribution: mention } });
+    };
+  }
+  var MENTION_OFM = OFM + ', données © ' + OSM;
+
+  var FONDS = [
+    { id: 'actuel', titre: 'Actuel', detail: 'OpenStreetMap, noms dans la langue du pays',
+      note: 'Le fond utilisé aujourd’hui par la carte.',
+      creer: function () { return osmActuel; } },
+    { id: 'osmfr', titre: 'OpenStreetMap France', detail: 'Même style, noms en français',
+      note: 'Le même fond, avec les noms en français.',
+      creer: function () {
+        return L.tileLayer('https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png', { subdomains: 'abc', maxZoom: 20,
+          attribution: 'données © ' + OSM + ', rendu <a href="https://www.openstreetmap.fr/" target="_blank" rel="noopener">OSM France</a>' });
+      } },
+    { id: 'clair', titre: 'Clair', detail: 'Sobre, noms en français',
+      note: 'Un fond clair et sobre, du même style que votre page « Sur les traces des Antonins », avec les noms en français.',
+      creer: vectoriel(function () { return styleOpenFreeMap('positron'); }, MENTION_OFM) },
+    { id: 'colore', titre: 'Coloré', detail: 'Plus vif, noms en français',
+      note: 'Un fond plus coloré, avec les noms en français.',
+      creer: vectoriel(function () { return styleOpenFreeMap('liberty'); }, MENTION_OFM) },
+    { id: 'parchemin', titre: 'Parchemin', detail: 'Teintes de carte ancienne, noms en français',
+      note: 'Des teintes de carte ancienne : papier jauni, eaux vert-de-gris, routes et détails modernes effacés.',
+      creer: vectoriel(async function () { return enAncien(await styleOpenFreeMap('positron')); }, MENTION_OFM) },
+    { id: 'gravure', titre: 'Gravure', detail: 'Encre sur papier crème, noms en français',
+      note: 'Façon gravure ancienne : encre sépia sur papier crème, relief estompé, côtes soulignées de traits, frontières bordées d’un liseré colorié.',
+      creer: vectoriel(async function () { return enGravure(await styleOpenFreeMap('positron')); }, MENTION_OFM) }
+  ];
+
+  function marquer(id, occupe) {
+    Array.prototype.forEach.call(choix.children, function (b) {
+      var lui = b.getAttribute('data-fond') === id;
+      b.setAttribute('aria-pressed', String(lui));
+      if (occupe && lui) b.setAttribute('aria-busy', 'true'); else if (!occupe) b.removeAttribute('aria-busy');
+    });
+  }
+  async function choisir(id) {
+    var f = FONDS.filter(function (x) { return x.id === id; })[0] || FONDS[0];
+    var n = ++demande;
+    marquer(f.id, true);
+    note.textContent = 'Chargement du fond « ' + f.titre + ' »…';
+    try {
+      var couche = couches[f.id] || (couches[f.id] = await f.creer());
+      if (n !== demande) return;
+      if (actif && actif !== couche) carte.removeLayer(actif);
+      if (!carte.hasLayer(couche)) carte.addLayer(couche);
+      actif = couche;
+      note.textContent = f.note;
+      var adresse = new URL(location.href);
+      if (f.id === 'actuel') adresse.searchParams.delete('fond'); else adresse.searchParams.set('fond', f.id);
+      history.replaceState(null, '', adresse.pathname + adresse.search + location.hash);
+    } catch (e) {
+      couches[f.id] = null;
+      if (n === demande) note.textContent = 'Fond « ' + f.titre + ' » indisponible : ' + e.message;
+    } finally {
+      if (n === demande) {
+        var visible = FONDS.filter(function (x) { return couches[x.id] && couches[x.id] === actif; })[0];
+        marquer(visible ? visible.id : f.id, false);
+      } else {
+        var b = choix.querySelector('[data-fond="' + f.id + '"]'); if (b) b.removeAttribute('aria-busy');
+      }
+    }
+  }
+
+  if (location.protocol === 'file:') {
+    signaler('Cette page s’ouvre depuis son adresse en ligne, pas par double-clic sur le fichier.');
+    return;
+  }
+  try {
+    var reponse = await fetch('bloc-webnode.html', { cache: 'no-store' });
+    if (!reponse.ok) throw new Error('bloc introuvable (erreur ' + reponse.status + ')');
+    var modele = document.createElement('template');
+    modele.innerHTML = await reponse.text();
+    var scripts = Array.prototype.slice.call(modele.content.querySelectorAll('script'));
+    scripts.forEach(function (s) { s.remove(); });
+    hote.append(modele.content);
+    for (var i = 0; i < scripts.length; i++) {
+      await executer(scripts[i]);
+      if (window.L && !L.Map.__captureFonds) { L.Map.__captureFonds = true; L.Map.addInitHook(function () { carte = this; }); }
+    }
+  } catch (e) {
+    signaler('La carte n’a pas pu être chargée : ' + e.message);
+    return;
+  }
+  if (!carte) { signaler('La carte n’a pas été créée : voir le message affiché dans le bloc.'); return; }
+  carte.eachLayer(function (c) { if (c instanceof L.TileLayer && /tile\.openstreetmap\.org/.test(c._url)) osmActuel = c; });
+  if (!osmActuel) { signaler('Fond actuel introuvable dans le bloc.'); return; }
+  actif = couches.actuel = osmActuel;
+  FONDS.forEach(function (f) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('data-fond', f.id); b.setAttribute('aria-pressed', 'false');
+    var t = document.createElement('strong'); t.textContent = f.titre;
+    var d = document.createElement('span'); d.textContent = f.detail;
+    b.append(t, d);
+    b.addEventListener('click', function () { choisir(f.id); });
+    choix.append(b);
+  });
+  choisir(new URL(location.href).searchParams.get('fond') || 'actuel');
+})();
+</script>
+</body>
+</html>
